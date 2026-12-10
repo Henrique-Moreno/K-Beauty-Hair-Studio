@@ -1,4 +1,3 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1"><style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -65,64 +64,89 @@ footer{text-align:center;color:var(--suave);font-size:.8rem;padding:0 14px}
 <nav>
   <button data-area="cliente">Área da cliente</button>
   <button data-area="pro">Área profissional</button>
-  <button data-area="info">Como funciona</button>
 </nav>
 <main id="app"></main>
-<footer>Demonstração visual com clientes fictícias. Perguntas e termos são sugestões para revisão da profissional.</footer>
+<footer>Demonstração visual com clientes fictícias.</footer>
 <div id="toast" role="status"></div>
 
 <script>
 const PROCS = ["Progressiva Portier","Progressiva sem formol","Coloração convencional","Mechas / Loiros","Corte"];
 
-// cada pergunta é [texto, opções]. Sem opções vira campo de texto
+// perguntas e termos exatamente como a cliente enviou
 const SN = ["Sim","Não"];
-const COMUNS = [
-  ["Quais químicas você já fez no cabelo e quando foi a última?"],
-  ["Já teve queda, quebra ou reação depois de algum procedimento?"],
-  ["Como estão os fios hoje?",["Saudáveis","Ressecados","Quebradiços","Elásticos","Não sei"]],
-  ["Tem alergia ou sensibilidade a cosméticos, tinturas ou cheiros fortes?"],
-  ["Tem alguma irritação ou ferida no couro cabeludo?",SN]
-];
-const POROS = [
-  ["Porosidade percebida",["Baixa","Média","Alta","Não sei"]],
-  ["Elasticidade percebida",["Normal","Pouca","Muita","Não sei"]]
-];
-const FINAL = [["Qual resultado você espera?"],["Há mais alguma informação importante para o serviço?"]];
+const QUANDO = ["Há menos de 3 meses.","Entre 3 e 6 meses.","Entre 6 meses e 1 ano.","Há mais de 1 ano.","Não lembro."];
+const QUIMICAS = ["Progressiva.","Botox capilar.","Coloração.","Mechas ou descoloração.","Relaxamento.","Henê.","Outro."];
+const QUIMICAS_COR = ["Coloração.","Progressiva.","Botox capilar.","Mechas ou descoloração.","Relaxamento.","Henê.","Outro."];
+
+function historico(quimicas, quando, alergia, reacao){
+  return [
+    {t:"Você já realizou algum procedimento químico no cabelo?", ops:SN, chave:true},
+    {t:"Se sim, quais procedimentos?", ops:quimicas, varias:true, depende:true},
+    {t:quando, ops:QUANDO, depende:true},
+    {t:alergia, ops:SN, detalhe:"Se sim, qual?"},
+    {t:reacao, ops:SN, detalhe:"Se sim, descreva."}
+  ];
+}
+const ALERGIA = "Você possui alguma alergia ou sensibilidade conhecida a cosméticos ou produtos capilares?";
+const ULTIMO = "Quando foi realizado seu último procedimento químico?";
+const RESPIRA = {t:"Possui sensibilidade respiratória a cheiros fortes ou vapores?", ops:SN};
+const PROGRESSIVA = [...historico(QUIMICAS, ULTIMO, ALERGIA, "Já apresentou irritação, coceira, ardência ou alguma reação durante procedimentos capilares?"), RESPIRA];
 
 const PERGUNTAS = {
-  "Progressiva Portier": [...COMUNS,...POROS,["Já fez progressiva antes? Qual produto e quando?"],["Usa henê ou tintura metálica?",["Sim","Não","Não sei"]],["Está gestante ou amamentando?",SN],...FINAL],
-  "Progressiva sem formol": [...COMUNS,...POROS,["Já fez alisamento ou relaxamento? Qual base química?"],["Usa henê ou tintura metálica?",["Sim","Não","Não sei"]],["Está gestante ou amamentando?",SN],["Quanto de redução de volume você deseja?",["Leve","Moderada","Máxima"]],...FINAL],
-  "Coloração convencional": [...COMUNS,["Qual a cor atual e há quanto tempo coloriu?"],["Já teve alergia a tintura ou henna?",SN],["Qual a porcentagem aproximada de brancos?",["Nenhum","Até 30%","30% a 70%","Mais de 70%"]],["Está gestante ou amamentando?",SN],...FINAL],
-  "Mechas / Loiros": [...COMUNS,...POROS,["Já descoloriu ou fez mechas? Quando?"],["Usou henê, henna ou coloração escura nos últimos anos?",["Sim","Não","Não sei"]],["Tem progressiva ou alisamento no cabelo?",SN],["Descreva o loiro desejado e se tem foto de inspiração"],...FINAL],
-  "Corte": [["Quando foi seu último corte?"],["Tem alguma química no cabelo?"],["Como estão os fios hoje?",["Saudáveis","Ressecados","Com pontas duplas","Quebradiços"]],["Como costuma finalizar o cabelo em casa?"],["Tem sensibilidade no couro cabeludo ou a algum produto?"],...FINAL]
+  "Progressiva Portier": PROGRESSIVA,
+  "Progressiva sem formol": PROGRESSIVA,
+  "Coloração convencional": [
+    ...historico(QUIMICAS_COR, "Quando foi realizada sua última coloração ou procedimento químico?", "Você possui alguma alergia ou sensibilidade conhecida a tinturas, cosméticos ou produtos capilares?", "Já apresentou coceira, ardência, irritação ou alguma reação durante uma coloração?"),
+    {t:"Qual cor ou resultado você deseja alcançar?"}
+  ],
+  "Mechas / Loiros": [
+    ...historico(QUIMICAS_COR, ULTIMO, ALERGIA, "Já apresentou coceira, ardência, irritação ou alguma reação durante procedimentos capilares?"),
+    {t:"Qual resultado você deseja alcançar com as mechas?"},
+    {t:"Você possui alguma foto de referência do resultado desejado?", ops:SN}
+  ],
+  "Corte": [
+    {t:"Qual tipo de corte você deseja realizar?", ops:["Corte para retirar as pontas.","Corte em camadas.","Corte reto.","Corte repicado.","Franja.","Mudança de comprimento.","Outro."]},
+    {t:"Qual comprimento deseja manter?", ops:["Longo.","Médio.","Curto.","Não tenho preferência definida."]},
+    {t:"Quanto deseja retirar do comprimento?", ops:["Apenas as pontas.","Aproximadamente 2 a 5 cm.","Mais de 5 cm.","A definir após avaliação."]},
+    {t:"Possui alguma foto de referência do corte desejado?", ops:SN},
+    {t:"Existe alguma preferência ou detalhe que gostaria de informar antes do corte?"}
+  ]
 };
 
-const BASE_TERMO = [
-  "Declaro que forneci informações verdadeiras sobre o histórico dos meus cabelos.",
-  "Tenho ciência do procedimento que será realizado.",
-  "Fui informada sobre as etapas e os cuidados necessários.",
-  "Estou ciente de que cada cabelo pode reagir de maneira diferente.",
-  "Entendi que o resultado depende das condições atuais e do histórico dos fios.",
-  "Tive oportunidade de esclarecer minhas dúvidas.",
-  "Autorizo a realização do procedimento após a avaliação profissional e a confirmação de sua segurança."
-];
-const TERMO_ESPECIFICO = {
-  "Progressiva Portier": ["Estou ciente de que a Progressiva Portier envolve produto químico e calor, e informei alergias e sensibilidades.","Entendi que o grau de alinhamento e a duração variam conforme o meu cabelo.","Seguirei os cuidados de manutenção orientados pela profissional."],
-  "Progressiva sem formol": ["Entendi que a progressiva sem formol pode ser incompatível com químicas anteriores.","Estou ciente de que o alinhamento pode ser menos intenso e varia conforme o fio.","Seguirei os cuidados de manutenção orientados pela profissional."],
-  "Coloração convencional": ["Informei qualquer reação anterior a tinturas e estou ciente da possibilidade de alergia.","Entendi que a cor final depende da base e das colorações anteriores.","Estou ciente de que a cor desbota e precisa de manutenção."],
-  "Mechas / Loiros": ["Estou ciente de que a foto de inspiração não garante um resultado idêntico.","Concordo que a primeira lavagem após o procedimento será realizada no salão, conforme combinado.","Entendi que o clareamento pode exigir mais de uma sessão e pode ser interrompido para preservar os fios."],
-  "Corte": ["Conversei sobre o comprimento e o formato desejados antes do corte.","Estou ciente de que o caimento varia conforme a textura e a finalização."]
+const TERMOS = {
+  "Progressiva Portier": [
+    "Declaro que forneci informações verdadeiras sobre meu histórico capilar e estou ciente do procedimento proposto, de suas etapas e dos cuidados necessários.",
+    "Autorizo a realização do procedimento após avaliação profissional e aprovação do teste de mecha, estando ciente de que o resultado depende das condições e da compatibilidade dos meus fios."
+  ],
+  "Progressiva sem formol": [
+    "Declaro que forneci informações verdadeiras sobre meu histórico capilar e estou ciente do procedimento proposto, de suas etapas e dos cuidados necessários.",
+    "Estou ciente de que a indicação \"sem formol\" deve corresponder à composição e às informações do produto utilizado. Autorizo a realização do procedimento após avaliação profissional e aprovação do teste de mecha, considerando as condições e a compatibilidade dos meus fios."
+  ],
+  "Coloração convencional": [
+    "Declaro que forneci informações verdadeiras sobre meu histórico capilar e possíveis sensibilidades. Estou ciente de que o resultado da coloração depende da cor atual, do histórico químico e das condições dos meus fios.",
+    "Autorizo a realização do procedimento após a avaliação profissional e a realização dos testes indicados, conforme as orientações do fabricante."
+  ],
+  "Mechas / Loiros": [
+    "Declaro que forneci informações verdadeiras sobre meu histórico capilar e estou ciente de que o resultado das mechas depende das condições, da resistência e da compatibilidade dos meus fios.",
+    "Compreendo que a foto de referência é apenas uma inspiração, não sendo garantida a reprodução exata do resultado. Estou ciente de que poderá ser necessária a realização do procedimento em etapas ou a adaptação do resultado conforme a avaliação profissional.",
+    "Comprometo-me a seguir as orientações de cuidados e manutenção. Estou ciente de que a primeira lavagem após o procedimento deverá ser realizada no salão, conforme orientação profissional."
+  ],
+  "Corte": [
+    "Declaro que informei minhas preferências e expectativas sobre o corte desejado. Estou ciente de que o resultado poderá ser adaptado conforme as características, o caimento e a textura dos meus cabelos.",
+    "Autorizo a realização do corte conforme as orientações e os detalhes acordados com a profissional."
+  ]
 };
+const textoTermo = itens => itens.map(t => `<p style="margin-top:12px">${t}</p>`).join("");
 
 // clientes inventadas só para mostrar como o histórico aparece
 let clientes = [
   {id:"KB-001",nome:"Ana Exemplo",zap:"(35) 90000-0001",
-   anamneses:[{data:"2026-09-12",proc:"Mechas / Loiros",resp:[["Quais químicas já fez?","Coloração castanha há 1 ano"],["Como estão os fios?","Ressecados"],["Alergias","Nenhuma informada"],["Resultado esperado","Loiro mel"]]}],
+   anamneses:[{data:"2026-09-12",proc:"Mechas / Loiros",resp:[["Você já realizou algum procedimento químico no cabelo?","Sim"],["Se sim, quais procedimentos?","Coloração."],["Quando foi realizado seu último procedimento químico?","Há mais de 1 ano."],["Alergia ou sensibilidade a cosméticos ou produtos capilares?","Não"],["Qual resultado você deseja alcançar com as mechas?","Loiro mel"]]}],
    visitas:[
     {data:"2026-09-14",proc:"Mechas / Loiros",porosidade:"Média",elasticidade:"Normal",resistencia:"Boa",estado:"Ressecado nas pontas",teste:"Aprovado",reacao:"Clareou de forma uniforme",produtos:[{nome:"Pó descolorante",marca:"Marca A",qtd:"40 g",lote:"L123",pausa:"35 min",temp:"Ambiente"},{nome:"OX 20 volumes",marca:"Marca A",qtd:"80 ml",lote:"L456",pausa:"35 min",temp:"Ambiente"}],etapas:"Separação, aplicação, enxágue, tonalização",resultado:"Loiro mel uniforme",obs:"Evitar nova descoloração por 3 meses",casa:"Máscara de hidratação semanal",retorno:"2026-11-14"},
     {data:"2026-11-16",proc:"Corte",porosidade:"Média",elasticidade:"Normal",resistencia:"Boa",estado:"Pontas ressecadas",teste:"Não se aplica",produtos:[],etapas:"Lavagem, corte em camadas, escova",resultado:"Corte em camadas longas",obs:"Fios mais hidratados",casa:"Manter hidratação",retorno:"2027-02-16"}]},
   {id:"KB-002",nome:"Bruna Fictícia",zap:"(35) 90000-0002",
-   anamneses:[{data:"2026-10-03",proc:"Progressiva sem formol",resp:[["Quais químicas já fez?","Nenhuma"],["Como estão os fios?","Saudáveis"],["Alergias","Cheiros fortes"],["Resultado esperado","Menos volume"]]}],
+   anamneses:[{data:"2026-10-03",proc:"Progressiva sem formol",resp:[["Você já realizou algum procedimento químico no cabelo?","Não"],["Alergia ou sensibilidade a cosméticos ou produtos capilares?","Não"],["Possui sensibilidade respiratória a cheiros fortes ou vapores?","Sim"]]}],
    visitas:[{data:"2026-10-05",proc:"Progressiva sem formol",porosidade:"Baixa",elasticidade:"Normal",resistencia:"Boa",estado:"Saudável",teste:"Aprovado",reacao:"Sem alterações",produtos:[{nome:"Alinhamento orgânico",marca:"Marca B",qtd:"90 g",lote:"B77",pausa:"40 min",temp:"210 °C"}],etapas:"Lavagem, aplicação, pausa, escova, prancha",resultado:"Volume reduzido",obs:"Ambiente ventilado",casa:"Shampoo sem sulfato",retorno:"2027-01-05"}]}
 ];
 
@@ -159,7 +183,7 @@ const passos = n => `<div class="passos">${[1,2,3].map(i => `<i class="${i<=n?"o
 let ficha = {};
 
 function inicioCliente(){
-  tela(`<div class="card">${passos(1)}<h2>Sua ficha de anamnese</h2>
+  tela(`<div class="card">${passos(1)}<h2>Sua ficha de anamnese</h2><h3>Identificação da cliente</h3>
   <p class="sub">Leva poucos minutos e ajuda a cuidar dos seus fios com segurança.</p>
   ${campo("Nome completo","nome","text",ficha.nome)}
   ${campo("WhatsApp","zap","tel",ficha.zap)}
@@ -171,36 +195,74 @@ function inicioCliente(){
     const proc = document.querySelector("[name=proc]:checked")?.value;
     const nome = $("#nome").value.trim(), zap = $("#zap").value.trim();
     if(!nome || digitos(zap).length < 10 || !proc) return aviso("Preencha nome, WhatsApp com DDD e escolha o procedimento.");
-    ficha = {nome, zap, data:$("#data").value, proc};
+    ficha = {nome, zap, data:$("#data").value, proc, marcas: ficha.proc === proc ? ficha.marcas : []};
     perguntas();
   };
 }
 
 function perguntas(){
   const qs = PERGUNTAS[ficha.proc];
-  tela(`<div class="card">${passos(2)}<h2>${ficha.proc}</h2><p class="sub">Conte sobre o seu cabelo.</p>
-  ${qs.map(([q,ops],i) => ops
-    ? `<label class="campo">${q}</label>${pilulas("q"+i,ops)}`
-    : campo(q,"q"+i,"area")).join("")}
+  const corte = ficha.proc === "Corte";
+  const html = (q,i) => {
+    if(!q.ops) return campo(q.t,"q"+i,"area");
+    const escolhas = q.varias
+      ? `<div class="opcoes">${q.ops.map(o => `<label><input type="checkbox" name="q${i}" value="${o}"><span>${o}</span></label>`).join("")}</div>`
+      : pilulas("q"+i,q.ops);
+    return `<label class="campo">${q.t}</label>${escolhas}${q.detalhe ? `<div id="d${i}" hidden>${campo(q.detalhe,"t"+i,"area")}</div>` : ""}`;
+  };
+  tela(`<div class="card">${passos(2)}<h2>Ficha de anamnese</h2><p class="sub">${ficha.proc}</p>
+  <h3>${corte ? "Preferências e expectativas" : "Histórico capilar"}</h3>
+  <div id="form">${qs.map((q,i) => `<div data-q="${i}">${html(q,i)}</div>`).join("")}</div>
   <div class="acoes"><button class="btn claro" id="volta">Voltar</button><button class="btn" id="ir">Ler o termo</button></div></div>`);
-  $("#volta").onclick = inicioCliente;
+
+  const marcadas = i => [...document.querySelectorAll(`[name=q${i}]:checked`)].map(x => x.value);
+  // as perguntas de detalhe só aparecem quando fazem sentido
+  const adapta = () => qs.forEach((q,i) => {
+    const bloco = document.querySelector(`[data-q="${i}"]`);
+    if(q.detalhe) $("#d"+i).hidden = marcadas(i)[0] !== "Sim";
+    if(q.depende) bloco.hidden = marcadas(0)[0] !== "Sim";
+  });
+  $("#form").onchange = adapta;
+
+  // devolve as respostas quando a cliente volta do termo
+  (ficha.marcas || []).forEach(([id,v]) => {
+    const el = document.getElementById(id) || document.querySelector(`[name="${id}"][value="${v}"]`);
+    if(!el) return;
+    if(el.id) el.value = v; else el.checked = true;
+  });
+  adapta();
+
+  const guardar = () => ficha.marcas = [
+    ...[...document.querySelectorAll("#form input:checked")].map(x => [x.name,x.value]),
+    ...[...document.querySelectorAll("#form textarea")].map(x => [x.id,x.value])
+  ];
+  $("#volta").onclick = () => { guardar(); inicioCliente(); };
   $("#ir").onclick = () => {
-    ficha.resp = qs.map(([q,ops],i) => [q, ops ? document.querySelector(`[name=q${i}]:checked`)?.value || "Não respondido" : $("#q"+i).value.trim() || "Não respondido"]);
+    guardar();
+    ficha.resp = [];
+    qs.forEach((q,i) => {
+      if(document.querySelector(`[data-q="${i}"]`).hidden) return;
+      const valor = q.ops ? marcadas(i).join(" ") : $("#q"+i).value.trim();
+      ficha.resp.push([q.t, valor || "Não respondido"]);
+      if(q.detalhe && valor === "Sim") ficha.resp.push([q.detalhe, $("#t"+i).value.trim() || "Não respondido"]);
+    });
     termo();
   };
 }
 
 function termo(){
-  const itens = [...BASE_TERMO, ...TERMO_ESPECIFICO[ficha.proc]];
+  const itens = TERMOS[ficha.proc];
   tela(`<div class="card">${passos(3)}<h2>Termo de ciência e consentimento</h2><p class="sub">${ficha.proc}</p>
-  <div class="termo">${itens.map(t => `<label><input type="checkbox"><span>${t}</span></label>`).join("")}</div>
-  ${campo("Digite seu nome completo para confirmar","assina")}
+  ${textoTermo(itens)}
+  <h3>Confirmação</h3>
+  <div class="termo"><label><input type="checkbox"><span>Li e concordo com o termo de ciência e consentimento.</span></label></div>
+  ${campo("Nome completo da cliente","assina")}
   <div class="acoes"><button class="btn claro" id="volta">Voltar</button><button class="btn" id="ir">Enviar ficha</button></div></div>`);
   $("#volta").onclick = perguntas;
   $("#ir").onclick = () => {
-    const todos = [...document.querySelectorAll(".termo input")].every(c => c.checked);
+    const aceitou = $(".termo input").checked;
     const assina = $("#assina").value.trim();
-    if(!todos || !assina) return aviso("Marque todas as declarações e informe seu nome completo.");
+    if(!aceitou || !assina) return aviso("Marque que leu e concorda e informe seu nome completo.");
     // o WhatsApp liga a ficha nova ao cadastro que já existe
     let c = clientes.find(x => digitos(x.zap) === digitos(ficha.zap));
     if(!c){ c = {id:"KB-"+String(clientes.length+1).padStart(3,"0"), nome:ficha.nome, zap:ficha.zap, anamneses:[], visitas:[]}; clientes.push(c); }
@@ -254,7 +316,7 @@ function perfil(id, aba="Histórico"){
     corpo = [...c.anamneses].reverse().map(a => `<div class="card"><span class="tag">${br(a.data)}</span><h3>${esc(a.proc)}</h3>${lista(a.resp)}</div>`).join("");
   } else {
     corpo = [...c.anamneses].reverse().map(a => `<div class="card"><span class="tag">${br(a.data)}</span><h3>${esc(a.proc)}</h3>
-      <ul>${(a.itens || [...BASE_TERMO,...TERMO_ESPECIFICO[a.proc]]).map(t => `<li>${t}</li>`).join("")}</ul>
+      ${textoTermo(a.itens || TERMOS[a.proc])}
       <p class="aviso">Aceito por ${esc(a.assina || c.nome)} em ${br(a.data)}</p></div>`).join("");
   }
   tela(`<button class="btn claro mini" id="volta">Voltar às clientes</button>
@@ -352,26 +414,13 @@ function planilha(aba){
   document.querySelectorAll("[data-aba]").forEach(b => b.onclick = () => planilha(b.dataset.aba));
 }
 
-function info(){
-  tela(`<div class="card"><h2>Como o sistema vai funcionar</h2><ol>
-  <li>A cliente recebe um link pelo WhatsApp.</li><li>Preenche a anamnese do serviço escolhido.</li><li>Lê e aceita o termo de consentimento.</li><li>Envia o formulário.</li>
-  <li>A profissional acessa a ficha da cliente.</li><li>Faz a avaliação técnica.</li><li>Registra produtos, quantidades, testes e resultados.</li><li>No retorno, consulta o histórico e adiciona um novo atendimento.</li></ol></div>
-  <div class="card"><h2>Acesso e privacidade</h2><ul>
-  <li>A cliente só preenche a própria anamnese.</li><li>Avaliações técnicas e registros ficam visíveis apenas para a profissional.</li>
-  <li>Uma cliente não vê as respostas de outra.</li><li>Os registros ficam protegidos e não são compartilhados publicamente.</li></ul>
-  <p class="aviso">Na versão final, o link da cliente abre somente a ficha. Os botões do topo existem aqui para apresentar as duas áreas.</p></div>`);
-}
-
 function abrir(area){
   marcarNav(area);
   if(area==="cliente") inicioCliente();
-  else if(area==="pro") logada ? painel() : login();
-  else info();
+  else logada ? painel() : login();
 }
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => abrir(b.dataset.area));
 abrir("cliente");
 </script>
 </body>
 </html>
-
-</body></html>
